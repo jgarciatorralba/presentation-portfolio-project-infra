@@ -38,7 +38,7 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 5. Deploy the stack by running the deployment script:
 
    ```sh
-   ./deploy.sh
+   ./deploy.sh <integration|prod>
    ```
 
 6. Verify Nginx:
