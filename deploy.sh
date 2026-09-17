@@ -17,8 +17,8 @@ case "$ENVIRONMENT" in
         COMPOSE_OVERRIDE_FILE="docker-compose.prod.yml"
         ;;
     *)
-        echo "ERROR: Unsupported environment '$ENVIRONMENT'."
-        echo "Supported environments: integration, prod"
+        echo "ERROR: Unsupported environment '$ENVIRONMENT'." >&2
+        echo "Supported environments: integration, prod" >&2
         exit 1
         ;;
 esac
@@ -49,6 +49,8 @@ echo "========================================"
 echo "        Deploying application"
 echo "========================================"
 echo
+echo "Environment: $ENVIRONMENT"
+echo
 
 info "[1/6] Pulling images..."
 compose pull backend frontend
@@ -63,11 +65,12 @@ echo
 info "[3/6] Waiting for backend to be ready..."
 
 MAX_ATTEMPTS=30
+RETRY_INTERVAL=2
 ATTEMPT=1
 
 until compose exec -T backend php bin/console about >/dev/null 2>&1; do
     if (( ATTEMPT >= MAX_ATTEMPTS )); then
-        error "Backend did not become ready after $((MAX_ATTEMPTS * 2)) seconds"
+        error "Backend did not become ready after $((MAX_ATTEMPTS * RETRY_INTERVAL)) seconds"
         echo
         echo "Backend diagnostic:"
         compose exec -T backend php bin/console about || true
@@ -76,7 +79,7 @@ until compose exec -T backend php bin/console about >/dev/null 2>&1; do
 
     echo "      Backend is not ready yet... ($ATTEMPT/$MAX_ATTEMPTS)"
 
-    sleep 2
+    sleep "$RETRY_INTERVAL"
     ((ATTEMPT++))
 done
 
