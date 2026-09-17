@@ -2,10 +2,46 @@
 
 set -Eeuo pipefail
 
-COMPOSE_FILE="docker-compose.yml"
+ENVIRONMENT="${1:-}"
+
+if [[ -z "$ENVIRONMENT" ]]; then
+    echo "Usage: $0 <integration|prod>" >&2
+    exit 1
+fi
+
+case "$ENVIRONMENT" in
+    integration)
+        COMPOSE_OVERRIDE_FILE="docker-compose.integration.yml"
+        ;;
+    prod)
+        COMPOSE_OVERRIDE_FILE="docker-compose.prod.yml"
+        ;;
+    *)
+        echo "ERROR: Unsupported environment '$ENVIRONMENT'."
+        echo "Supported environments: integration, prod"
+        exit 1
+        ;;
+esac
+
+COMPOSE_BASE_FILE="docker-compose.yml"
 
 compose() {
-    docker compose -f "$COMPOSE_FILE" "$@"
+    docker compose \
+        -f "$COMPOSE_BASE_FILE" \
+        -f "$COMPOSE_OVERRIDE_FILE" \
+        "$@"
+}
+
+info() {
+    echo "==> $*"
+}
+
+success() {
+    echo "      ✓ $*"
+}
+
+error() {
+    echo "      ✗ $*" >&2
 }
 
 echo
@@ -14,50 +50,54 @@ echo "        Deploying application"
 echo "========================================"
 echo
 
-echo "[1/6] Pulling images..."
+info "[1/6] Pulling images..."
 compose pull backend frontend
-echo "      ✓ Images pulled"
+success "Images pulled"
 echo
 
-echo "[2/6] Starting PostgreSQL and backend..."
+info "[2/6] Starting PostgreSQL and backend..."
 compose up -d postgres backend
-echo "      ✓ PostgreSQL and backend started"
+success "PostgreSQL and backend started"
 echo
 
-echo "[3/6] Waiting for backend to be ready..."
+info "[3/6] Waiting for backend to be ready..."
 
 MAX_ATTEMPTS=30
 ATTEMPT=1
 
 until compose exec -T backend php bin/console about >/dev/null 2>&1; do
     if (( ATTEMPT >= MAX_ATTEMPTS )); then
-        echo "      ✗ Backend did not become ready"
+        error "Backend did not become ready after $((MAX_ATTEMPTS * 2)) seconds"
+        echo
+        echo "Backend diagnostic:"
+        compose exec -T backend php bin/console about || true
         exit 1
     fi
 
     echo "      Backend is not ready yet... ($ATTEMPT/$MAX_ATTEMPTS)"
+
     sleep 2
     ((ATTEMPT++))
 done
 
-echo "      ✓ Backend is ready"
+success "Backend is ready"
 echo
 
-echo "[4/6] Running database migrations..."
+info "[4/6] Running database migrations..."
 compose exec -T backend \
     php bin/console doctrine:migrations:migrate --no-interaction
-echo "      ✓ Database migrations completed"
+success "Database migrations completed"
 echo
 
-echo "[5/6] Synchronizing projects..."
+info "[5/6] Synchronizing projects..."
 compose exec -T backend \
     php bin/console app:projects:sync
-echo "      ✓ Projects synchronized"
+success "Projects synchronized"
 echo
 
-echo "[6/6] Starting frontend and nginx..."
+info "[6/6] Starting frontend and nginx..."
 compose up -d frontend nginx
-echo "      ✓ Frontend and nginx started"
+success "Frontend and nginx started"
 echo
 
 echo "========================================"
