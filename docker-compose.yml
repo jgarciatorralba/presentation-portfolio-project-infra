@@ -15,9 +15,9 @@ services:
       - edge
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     volumes:
-      - "pgdata:/var/lib/postgresql/data"
+      - "pgdata:/var/lib/postgresql"
     env_file:
       - .env
     ports:
