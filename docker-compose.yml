@@ -53,6 +53,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    environment:
+      DATABASE_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      DATABASE_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     env_file:
       - ./backend/.env
 
