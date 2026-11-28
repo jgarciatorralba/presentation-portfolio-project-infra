@@ -10,36 +10,36 @@ server {
 
 server {
     listen 80;
-    server_name jgarciatorralba.dev www.jgarciatorralba.dev;
+    server_name ${DOMAIN} www.${DOMAIN};
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
     }
 
     location / {
-        return 301 https://jgarciatorralba.dev$request_uri;
+        return 301 https://${DOMAIN}$request_uri;
     }
 }
 
 server {
     listen 443 ssl;
     http2 on;
-    server_name www.jgarciatorralba.dev;
+    server_name www.${DOMAIN};
 
-    ssl_certificate /etc/letsencrypt/live/jgarciatorralba.dev/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/jgarciatorralba.dev/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
 
-    return 301 https://jgarciatorralba.dev$request_uri;
+    return 301 https://${DOMAIN}$request_uri;
 }
 
 server {
     listen 443 ssl;
     http2 on;
-    server_name jgarciatorralba.dev;
+    server_name ${DOMAIN};
 
-    ssl_certificate /etc/letsencrypt/live/jgarciatorralba.dev/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/jgarciatorralba.dev/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
 
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
@@ -56,7 +56,7 @@ server {
         limit_req zone=api_limit burst=10 nodelay;
         limit_req_status 429;
 
-        add_header Access-Control-Allow-Origin "https://jgarciatorralba.dev" always;
+        add_header Access-Control-Allow-Origin "https://${DOMAIN}" always;
         add_header Access-Control-Allow-Methods "GET, POST, OPTIONS, PUT, DELETE" always;
         add_header Access-Control-Allow-Headers "Authorization,Content-Type" always;
         add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
@@ -66,7 +66,7 @@ server {
         add_header Referrer-Policy strict-origin-when-cross-origin always;
 
         if ($request_method = OPTIONS) {
-            add_header Access-Control-Allow-Origin "https://jgarciatorralba.dev" always;
+            add_header Access-Control-Allow-Origin "https://${DOMAIN}" always;
             add_header Access-Control-Allow-Methods "GET, POST, OPTIONS, PUT, DELETE" always;
             add_header Access-Control-Allow-Headers "Authorization,Content-Type" always;
             add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;

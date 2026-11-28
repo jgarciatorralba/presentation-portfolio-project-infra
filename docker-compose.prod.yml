@@ -4,7 +4,10 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/conf.d/default.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/conf.d/default.prod.conf.template:/etc/nginx/templates/default.conf.template:ro
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env to a bare hostname}
+      NGINX_ENVSUBST_FILTER: "^DOMAIN$$"
 
   postgres:
     ports: !override []

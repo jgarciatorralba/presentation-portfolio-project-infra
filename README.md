@@ -15,7 +15,7 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and configure the required variables in this, the backend, and the frontend repositories.
+1. Copy `.env.example` to `.env` and configure the required variables in this, the backend, and the frontend repositories. Set `DOMAIN` to the bare hostname (without a scheme or path). Use the local hostname for integration and the public hostname (for example, `jgarciatorralba.dev`) for production. Both Nginx configs use this value.
 
 2. For production deployments, create the shared Docker network once before deploying. Production declares it as external so containers from the API project can join it. Integration manages its network automatically when run locally:
 

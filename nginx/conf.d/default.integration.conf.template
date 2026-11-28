@@ -4,7 +4,7 @@ upstream frontend {
 
 server {
     listen 80;
-    server_name presentation-portfolio.local;
+    server_name ${DOMAIN};
 
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
     add_header X-Content-Type-Options nosniff always;
@@ -19,7 +19,7 @@ server {
         limit_req zone=api_limit burst=10 nodelay;
         limit_req_status 429;
 
-        add_header Access-Control-Allow-Origin "http://presentation-portfolio.local:8080" always;
+        add_header Access-Control-Allow-Origin "http://${DOMAIN}:8080" always;
         add_header Access-Control-Allow-Methods "GET, POST, OPTIONS, PUT, DELETE" always;
         add_header Access-Control-Allow-Headers "Authorization,Content-Type" always;
 
