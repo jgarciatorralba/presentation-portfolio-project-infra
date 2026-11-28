@@ -29,12 +29,14 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 
    ```sh
    DOMAIN="$(sed -n 's/^DOMAIN=//p' .env)"
+   EMAIL="$(sed -n 's/^LETSENCRYPT_EMAIL=//p' .env)"
    : "${DOMAIN:?Set DOMAIN in .env to a bare hostname}"
+   : "${EMAIL:?Set LETSENCRYPT_EMAIL in .env}"
 
    docker compose -f docker-compose.yml -f docker-compose.prod.yml \
       --profile certbot run --rm -p 80:80 certbot certonly \
       --standalone \
-      --email admin@example.com --agree-tos --no-eff-email \
+      --email "$EMAIL" --agree-tos --no-eff-email \
       -d "$DOMAIN" -d "www.$DOMAIN"
    ```
 
@@ -52,10 +54,17 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 
    docker compose -f docker-compose.yml -f docker-compose.prod.yml \
       --profile certbot run --rm certbot reconfigure \
-      --cert-name "$DOMAIN" --webroot-path /var/www/certbot
+      --cert-name "$DOMAIN" --webroot --webroot-path /var/www/certbot
    ```
 
-7. Schedule renewal on the VPS host (for example, in `/etc/cron.d/presentation-portfolio-certbot`). Replace the project path with its location on the VPS:
+7. Test renewal configuration:
+
+   ```sh
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+      --profile certbot run --rm certbot renew --dry-run
+   ```
+
+8. Schedule certificate renewal on the VPS host (for example, in `/etc/cron.d/presentation-portfolio-certbot`). Replace the project path with its location on the VPS:
 
    ```cron
    0 3 * * * root cd /opt/presentation-portfolio-project-infra && { docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile certbot run --rm certbot renew --quiet && docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T nginx nginx -s reload; } >> /var/log/certbot-renew.log 2>&1
@@ -63,7 +72,13 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 
    Certbot only renews certificates when they are due; the Nginx reload makes a renewed certificate take effect. Keep this scheduler on the host rather than adding cron to the Nginx or Certbot containers.
 
-8. Verify Nginx:
+9. Schedule the Symfony project sync on the VPS host (for example, in `/etc/cron.d/presentation-portfolio-sync`). Replace the project path with its location on the VPS:
+
+   ```cron
+   0 0 1,16 * * root cd /opt/presentation-portfolio-project-infra && docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T backend php bin/console app:projects:sync --env=prod >> /var/log/projects-sync.log 2>> /var/log/projects-sync-error.log
+   ```
+
+10. Verify Nginx:
 
    ```sh
    docker compose -f docker-compose.yml -f docker-compose.prod.yml exec nginx nginx -t
