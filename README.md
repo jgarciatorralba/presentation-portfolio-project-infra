@@ -6,9 +6,9 @@ Docker Compose configuration for deploying the frontend and API behind a single 
 
 ```text
 Internet -> Nginx :80/:443 -> frontend:3000
-                           -> php:9000 (API /api/)
+                           -> backend:9000 (API /api/)
 
-php:9000 <-> PostgreSQL (private API network)
+backend:9000 <-> PostgreSQL (private API network)
 ```
 
 This repository contains the public-facing Nginx and Certbot. The API is maintained in `presentation-portfolio-project-api` and must connect to the external Docker network `portfolio_edge`.
@@ -25,24 +25,46 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 
 3. Make sure the domain's `A` record points to the VPS and that the firewall only allows SSH, HTTP, and HTTPS traffic.
 
-4. Obtain the initial certificate while Nginx is stopped so that Certbot can use port 80::
+4. Obtain the initial certificate while Nginx is stopped so that Certbot can use port 80:
 
    ```sh
-   docker compose down
-   docker compose --profile certbot run --rm -p 80:80 certbot certonly \
+   DOMAIN="$(sed -n 's/^DOMAIN=//p' .env)"
+   : "${DOMAIN:?Set DOMAIN in .env to a bare hostname}"
+
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+      --profile certbot run --rm -p 80:80 certbot certonly \
       --standalone \
       --email admin@example.com --agree-tos --no-eff-email \
-    -d "$DOMAIN" -d "www.$DOMAIN"
+      -d "$DOMAIN" -d "www.$DOMAIN"
    ```
 
 5. Deploy the stack by running the deployment script:
 
    ```sh
-   ./deploy.sh <integration|prod>
+   ./deploy.sh prod
    ```
 
-6. Verify Nginx:
+6. Configure Certbot to use Nginx's shared webroot for future renewals. This avoids stopping Nginx when the certificate is renewed:
 
    ```sh
-   docker compose exec nginx nginx -t
+   DOMAIN="$(sed -n 's/^DOMAIN=//p' .env)"
+   : "${DOMAIN:?Set DOMAIN in .env to a bare hostname}"
+
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+      --profile certbot run --rm certbot reconfigure \
+      --cert-name "$DOMAIN" --webroot-path /var/www/certbot
+   ```
+
+7. Schedule renewal on the VPS host (for example, in `/etc/cron.d/presentation-portfolio-certbot`). Replace the project path with its location on the VPS:
+
+   ```cron
+   0 3 * * * root cd /opt/presentation-portfolio-project-infra && { docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile certbot run --rm certbot renew --quiet && docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T nginx nginx -s reload; } >> /var/log/certbot-renew.log 2>&1
+   ```
+
+   Certbot only renews certificates when they are due; the Nginx reload makes a renewed certificate take effect. Keep this scheduler on the host rather than adding cron to the Nginx or Certbot containers.
+
+8. Verify Nginx:
+
+   ```sh
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml exec nginx nginx -t
    ```
