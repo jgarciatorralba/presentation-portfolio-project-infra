@@ -17,13 +17,13 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 
 1. Copy `.env.example` to `.env` and configure the required variables in this, the backend, and the frontend repositories.
 
-2. Create the shared network before starting the API:
+2. Create the shared Docker network before deploying. It is declared as external so other project containers can join it:
 
    ```sh
    docker network create portfolio_edge
    ```
 
-3. Make sure the domain's `A` record points to the VPS and that the firewall only allows SSH, HTTP, and HTTPS traffic.
+3. Make sure the domain's `A` record points to the VPS and that the firewall only allows SSH, HTTP, and HTTPS traffic. The production Compose override does not publish PostgreSQL's port on the host.
 
 4. Obtain the initial certificate while Nginx is stopped so that Certbot can use port 80:
 
