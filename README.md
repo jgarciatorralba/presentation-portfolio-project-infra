@@ -17,7 +17,7 @@ This repository contains the public-facing Nginx and Certbot. The API is maintai
 
 1. Copy `.env.example` to `.env` and configure the required variables in this, the backend, and the frontend repositories.
 
-2. Create the shared Docker network before deploying. It is declared as external so other project containers can join it:
+2. For production deployments, create the shared Docker network once before deploying. Production declares it as external so containers from the API project can join it. Integration manages its network automatically when run locally:
 
    ```sh
    docker network create portfolio_edge

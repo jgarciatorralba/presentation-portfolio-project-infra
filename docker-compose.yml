@@ -74,5 +74,4 @@ volumes:
 networks:
   edge:
     name: portfolio_edge
-    external: true
   backend:

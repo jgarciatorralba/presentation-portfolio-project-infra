@@ -8,3 +8,7 @@ services:
 
   postgres:
     ports: !override []
+
+networks:
+  edge:
+    external: true
