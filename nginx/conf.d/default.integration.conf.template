@@ -6,10 +6,7 @@ server {
     listen 80;
     server_name ${DOMAIN};
 
-    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header X-Frame-Options SAMEORIGIN always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    include /etc/nginx/snippets/security_headers.conf;
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -22,6 +19,7 @@ server {
         add_header Access-Control-Allow-Origin "http://${DOMAIN}:8080" always;
         add_header Access-Control-Allow-Methods "GET, POST, OPTIONS, PUT, DELETE" always;
         add_header Access-Control-Allow-Headers "Authorization,Content-Type" always;
+        include /etc/nginx/snippets/security_headers.conf;
 
         if ($request_method = OPTIONS) {
             add_header Content-Length 0;
@@ -29,26 +27,10 @@ server {
             return 204;
         }
 
-        include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME /var/www/presentation-portfolio-project-api/public/index.php;
-        fastcgi_param DOCUMENT_ROOT /var/www/presentation-portfolio-project-api/public;
-        fastcgi_param APP_ENV prod;
-        fastcgi_param APP_DEBUG 0;
-        fastcgi_param HTTP_X_FORWARDED_PROTO $scheme;
-        fastcgi_param HTTP_X_FORWARDED_FOR $proxy_add_x_forwarded_for;
-        set $api_backend backend:9000;
-        fastcgi_pass $api_backend;
+        include /etc/nginx/snippets/backend.conf;
     }
 
     location / {
-        proxy_pass http://frontend;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
+        include /etc/nginx/snippets/frontend.conf;
     }
 }
