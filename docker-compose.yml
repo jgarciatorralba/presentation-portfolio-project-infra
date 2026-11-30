@@ -11,7 +11,14 @@ services:
       - certbot_www:/var/www/certbot:ro
       - letsencrypt:/etc/letsencrypt:ro
     depends_on:
-      - frontend
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header=\"Host: $${DOMAIN}\" http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - edge
 
@@ -40,9 +47,20 @@ services:
     networks:
       - edge
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     env_file:
       - ./frontend/.env
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
 
   backend:
     image: ${BACKEND_IMAGE}
@@ -61,6 +79,12 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     env_file:
       - ./backend/.env
+    healthcheck:
+      test: ["CMD", "php", "bin/console", "about", "--no-interaction"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
 
   certbot:
     image: certbot/certbot:v4.0.0

@@ -12,6 +12,12 @@ server {
     listen 80;
     server_name ${DOMAIN} www.${DOMAIN};
 
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
     }
@@ -43,6 +49,8 @@ server {
     ssl_protocols TLSv1.2 TLSv1.3;
 
     include /etc/nginx/snippets/security_headers.conf;
+
+    include /etc/nginx/snippets/static_assets.conf;
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;

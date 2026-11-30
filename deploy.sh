@@ -52,55 +52,31 @@ echo
 echo "Environment: $ENVIRONMENT"
 echo
 
-info "[1/6] Pulling images..."
+info "[1/5] Pulling images..."
 compose pull backend frontend
 success "Images pulled"
 echo
 
-info "[2/6] Starting PostgreSQL and backend..."
-compose up -d postgres backend
-success "PostgreSQL and backend started"
+info "[2/5] Starting PostgreSQL and backend, waiting for health checks..."
+compose up -d --wait --wait-timeout 180 postgres backend
+success "PostgreSQL and backend are healthy"
 echo
 
-info "[3/6] Waiting for backend to be ready..."
-
-MAX_ATTEMPTS=30
-RETRY_INTERVAL=2
-ATTEMPT=1
-
-until compose exec -T backend php bin/console about >/dev/null 2>&1; do
-    if (( ATTEMPT >= MAX_ATTEMPTS )); then
-        error "Backend did not become ready after $((MAX_ATTEMPTS * RETRY_INTERVAL)) seconds"
-        echo
-        echo "Backend diagnostic:"
-        compose exec -T backend php bin/console about || true
-        exit 1
-    fi
-
-    echo "      Backend is not ready yet... ($ATTEMPT/$MAX_ATTEMPTS)"
-
-    sleep "$RETRY_INTERVAL"
-    ((ATTEMPT++))
-done
-
-success "Backend is ready"
-echo
-
-info "[4/6] Running database migrations..."
+info "[3/5] Running database migrations..."
 compose exec -T backend \
     php bin/console doctrine:migrations:migrate --no-interaction
 success "Database migrations completed"
 echo
 
-info "[5/6] Synchronizing projects..."
+info "[4/5] Synchronizing projects..."
 compose exec -T backend \
     php bin/console app:projects:sync
 success "Projects synchronized"
 echo
 
-info "[6/6] Starting frontend and nginx..."
-compose up -d frontend nginx
-success "Frontend and nginx started"
+info "[5/5] Starting frontend and nginx, waiting for health checks..."
+compose up -d --wait --wait-timeout 180 frontend nginx
+success "Frontend and nginx are healthy"
 echo
 
 echo "========================================"

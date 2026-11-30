@@ -13,6 +13,8 @@ backend:9000 <-> PostgreSQL (private API network)
 
 This repository contains the public-facing Nginx and Certbot. The API is maintained in `presentation-portfolio-project-api` and must connect to the external Docker network `portfolio_edge`.
 
+Compose health checks gate startup in dependency order: PostgreSQL, backend, frontend, then Nginx. The deployment script waits for backend health before migrations and for frontend/Nginx health before completing. Nginx compresses eligible responses and caches common static assets for one hour.
+
 ## Setup
 
 1. Copy `.env.example` to `.env` and configure the required variables in this, the backend, and the frontend repositories. Set `DOMAIN` to the bare hostname (without a scheme or path). Use the local hostname for integration and the public hostname (for example, `jgarciatorralba.dev`) for production. Both Nginx configs use this value.
